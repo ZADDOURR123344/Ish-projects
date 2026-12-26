@@ -1,4 +1,4 @@
-import urllib.request, json, os, subprocess, getpass
+import urllib.request, json, re, os, subprocess, getpass
 KEY = open(".key").read().strip()
 def ask_ai(prompt):
     data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode()
@@ -27,6 +27,8 @@ Reply ONLY one JSON:
 {{"tool":"write","arg":"file|content"}}
 {{"tool":"edit","arg":"file","old":"old text","new":"new text"}}
 {{"tool":"run","arg":"file.py"}}
+{{"tool":"fetch","arg":"https://example.com"}}
+{{"tool":"git","arg":"commit message"}}
 {{"tool":"answer","arg":"answer in Moroccan Darija"}}
 Prefer edit for existing files. If run errors, read, fix with edit, run again. Answer only when it works.
 Task: {task}"""
@@ -42,7 +44,7 @@ Task: {task}"""
             print("\033[32mAgent:\033[0m", arg)
             open("memory.txt", "a").write(f"Task: {task} -> {arg}\n")
             break
-        if tool in ("write", "edit", "run") and input("Allow? y/n: ") != "y":
+        if tool in ("write", "edit", "run", "git") and input("Allow? y/n: ") != "y":
             history += f"Step {step}: refused {tool}. "; continue
         try:
             if tool == "read":
@@ -60,6 +62,19 @@ Task: {task}"""
                 else:
                     open(arg, "w").write(text.replace(old, new, 1))
                     result = f"Edited {arg}"
+            elif tool == "fetch":
+                req = urllib.request.Request(arg, headers={"User-Agent": "Mozilla/5.0"})
+                html = urllib.request.urlopen(req, timeout=30).read().decode(errors="ignore")
+                result = re.sub("<[^>]+>", " ", html)[:800]
+                print(result[:300])
+            elif tool == "git":
+                subprocess.run(["git", "add", "."])
+                subprocess.run(["git", "commit", "-m", arg])
+                token = open(".token").read().strip()
+                url = "https://ZADDOURR123344:" + token + "@github.com/ZADDOURR123344/ish-projects.git"
+                r = subprocess.run(["git", "push", url, "main"], capture_output=True, text=True, timeout=60)
+                result = (r.stdout + r.stderr).replace(token, "***")[:500]
+                print(result)
             elif tool == "run" and arg.endswith(".py"):
                 r = subprocess.run(["python3", arg], capture_output=True, text=True, timeout=30)
                 result = (r.stdout + r.stderr)[:800]
