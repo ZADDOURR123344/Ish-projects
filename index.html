@@ -21,14 +21,14 @@ header span{color:#8b5cf6}
 </style>
 </head>
 <body>
-<header>Abdo <span>AI</span></header>
+<header>Abdo <span>AI</span> <button class='chip' onclick='clearChat()'>مسح</button></header>
 <div id='chat'><div class='msg ai'>سلام، أنا Abdo AI. سولني أي حاجة، ولا قوليا: صايب صورة ديال...</div></div>
 <div id='chips'>
 <button class='chip' onclick='quick(this)'>شنو هي عاصمة المغرب؟</button>
 <button class='chip' onclick='quick(this)'>صايب صورة ديال أكادير في الليل</button>
 <button class='chip' onclick='quick(this)'>عطيني فكرة مشروع</button>
 </div>
-<div id='bar'><input id='input' placeholder='كتب سؤالك هنا...'><button id='send' onclick='send()'>➤</button></div>
+<div id='bar'><button id='send' onclick='mic()'>🎤</button><input id='input' placeholder='كتب سؤالك هنا...'><button id='send' onclick='send()'>➤</button></div>
 <script>
 let history=[];
 const chat=document.getElementById('chat');
@@ -37,6 +37,13 @@ function fmt(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\*\
 function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=fmt(text);chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
 function quick(b){input.value=b.textContent;send()}
 input.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+
+function save(){localStorage.setItem('abdoai',JSON.stringify(history))}
+setInterval(save,2000);
+try{history=JSON.parse(localStorage.getItem('abdoai'))||[];history.forEach(h=>add(h.text,h.role==='User'?'user':'ai'))}catch(e){}
+function clearChat(){history=[];localStorage.removeItem('abdoai');chat.innerHTML='';add('بدينا محادثة جديدة، سولني أي حاجة','ai')}
+function mic(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){alert('المتصفح ما كيدعمش الصوت');return}const r=new R();r.lang='ar-MA';r.onresult=e=>{input.value=e.results[0][0].transcript;send()};r.start()}
+
 async function send(){
 const text=input.value.trim();if(!text)return;input.value='';
 add(text,'user');
@@ -59,7 +66,7 @@ const transcript='You are Abdo AI. Reply in Moroccan Darija if the user writes D
 try{
 const r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(transcript));
 const reply=await r.text();
-typing.innerHTML=fmt(reply);
+typing.innerHTML=fmt(reply);const b=document.createElement('button');b.className='chip';b.textContent='🔊';b.onclick=()=>{const u=new SpeechSynthesisUtterance(reply);u.lang='ar-MA';speechSynthesis.speak(u)};typing.appendChild(document.createElement('br'));typing.appendChild(b);
 history.push({role:'Assistant',text:reply});
 }catch(e){typing.textContent='وقع مشكل في الاتصال، عاود حاول'}
 chat.scrollTop=chat.scrollHeight;
