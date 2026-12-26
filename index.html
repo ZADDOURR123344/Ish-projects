@@ -3,7 +3,7 @@
 <head>
 <meta charset='UTF-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
-<title>Abdo AI</title>
+<title>Zaddour AI</title>
 <style>
 body{margin:0;font-family:system-ui;background:#0f0f14;color:#eee;display:flex;flex-direction:column;height:100dvh}
 header{padding:16px;text-align:center;font-size:22px;font-weight:700;border-bottom:1px solid #262633}
@@ -21,8 +21,8 @@ header span{color:#8b5cf6}
 </style>
 </head>
 <body>
-<header>Abdo <span>AI</span> <button class='chip' onclick='clearChat()'>مسح</button></header>
-<div id='chat'><div class='msg ai'>سلام، أنا Abdo AI. سولني أي حاجة، ولا قوليا: صايب صورة ديال...</div></div>
+<header>Zaddour <span>AI</span> <button class='chip' onclick='clearChat()'>مسح</button></header>
+<div id='chat'><div class='msg ai'>سلام، أنا Zaddour AI. سولني أي حاجة، ولا قوليا: صايب صورة ديال...</div></div>
 <div id='chips'>
 <button class='chip' onclick='quick(this)'>شنو هي عاصمة المغرب؟</button>
 <button class='chip' onclick='quick(this)'>صايب صورة ديال أكادير في الليل</button>
@@ -62,7 +62,7 @@ return;
 }
 const typing=add('...','ai');
 history.push({role:'User',text:text});
-const transcript='You are Abdo AI. Reply in Moroccan Darija if the user writes Darija or Arabic, otherwise reply in the same language as the user. Conversation:\n'+history.map(h=>h.role+': '+h.text).join('\n')+'\nAssistant:';
+const transcript='You are Zaddour AI. Reply in Moroccan Darija if the user writes Darija or Arabic, otherwise reply in the same language as the user. Conversation:\n'+history.map(h=>h.role+': '+h.text).join('\n')+'\nAssistant:';
 try{
 const r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(transcript));
 const reply=await r.text();
