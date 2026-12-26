@@ -40,6 +40,7 @@ input.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
 
 function save(){localStorage.setItem('abdoai',JSON.stringify(history))}
 setInterval(save,2000);
+if(localStorage.getItem('ver')!=='13'){localStorage.removeItem('abdoai');localStorage.setItem('ver','13')}
 try{history=JSON.parse(localStorage.getItem('abdoai'))||[];history.forEach(h=>add(h.text,h.role==='User'?'user':'ai'))}catch(e){}
 function clearChat(){history=[];localStorage.removeItem('abdoai');chat.innerHTML='';add('بدينا محادثة جديدة، سولني أي حاجة','ai')}
 function mic(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){alert('المتصفح ما كيدعمش الصوت');return}const r=new R();r.lang='ar-MA';r.onresult=e=>{input.value=e.results[0][0].transcript;send()};r.start()}
@@ -62,7 +63,7 @@ return;
 }
 const typing=add('...','ai');
 history.push({role:'User',text:text});
-const transcript='You are Zaddour AI. Reply in Moroccan Darija if the user writes Darija or Arabic, otherwise reply in the same language as the user. Conversation:\n'+history.map(h=>h.role+': '+h.text).join('\n')+'\nAssistant:';
+const transcript='You are Zaddour AI, a helpful assistant. Always reply in clear Moroccan Darija using Arabic script only. Use complete correct sentences. Never invent words or names. Keep answers short and accurate. Conversation:\n'+history.slice(-6).map(h=>h.role+': '+h.text).join('\n')+'\nAssistant:';
 try{
 const r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(transcript)+'?model=openai');
 const reply=await r.text();
