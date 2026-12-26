@@ -40,7 +40,7 @@ input.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
 
 function save(){localStorage.setItem('abdoai',JSON.stringify(history))}
 setInterval(save,2000);
-if(localStorage.getItem('ver')!=='18'){localStorage.removeItem('abdoai');localStorage.setItem('ver','18')}
+if(localStorage.getItem('ver')!=='19'){localStorage.removeItem('abdoai');localStorage.setItem('ver','19')}
 try{history=JSON.parse(localStorage.getItem('abdoai'))||[];history.forEach(h=>add(h.text,h.role==='User'?'user':'ai'))}catch(e){}
 function clearChat(){history=[];localStorage.removeItem('abdoai');chat.innerHTML='';add('بدينا محادثة جديدة، سولني أي حاجة','ai')}
 function mic(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){alert('المتصفح ما كيدعمش الصوت');return}const r=new R();r.lang='ar-MA';r.onresult=e=>{input.value=e.results[0][0].transcript;send()};r.start()}
@@ -65,8 +65,8 @@ const typing=add('...','ai');
 history.push({role:'User',text:text});
 const transcript='You are Zaddour AI, a helpful assistant. Always reply in the same language as the user. If the user writes Moroccan Darija or Arabic, reply in simple clear Arabic with Darija words, Arabic script only. If the user writes French, reply in French. If English, reply in English. Never mix languages in one answer. Short correct sentences. Never invent words. Conversation:\n'+history.filter(h=>h.text).slice(-6).map(h=>h.role+': '+h.text).join('\n')+'\nAssistant:';
 try{
-const msgs=[{role:'system',content:'You are Zaddour AI, a helpful assistant. Always reply in the same language as the user. If the user writes Moroccan Darija or Arabic, reply in simple clear Arabic with Darija words, Arabic script only. If the user writes French, reply in French. If English, reply in English. Never mix languages. Short correct sentences. Never invent words.'}].concat(history.filter(h=>h.text).slice(-6).map(h=>({role:h.role=='User'?'user':'assistant',content:h.text})));
-const r=await fetch('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'openai-fast',messages:msgs})});
+const msgs=[{role:'system',content:'You are Zaddour AI, a helpful assistant. Always reply in the same language as the user. If the user writes Moroccan Darija or Arabic, reply in simple clear Arabic with Darija words, Arabic script only. If the user writes French, reply in French. If English, reply in English. Never mix languages. Short correct sentences. Never invent words.'}].concat(history.filter(h=>h.text).slice(-6).map(h=>({role:h.role=='User'?'user':'assistant',content:h.text})));msgs.push({role:'system',content:'IMPORTANT: Reply only in the language of the last user message. If it is Arabic or Moroccan Darija, reply in Darija with Arabic script. Never reply in English to an Arabic question.'});
+let r;for(let a=0;a<3;a++){r=await fetch('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'openai-fast',messages:msgs})});if(r.ok)break;await new Promise(s=>setTimeout(s,2500));}
 const jt=await r.text();if(!r.ok)throw new Error(r.status+' '+jt.slice(0,120));const reply=JSON.parse(jt).choices[0].message.content;
 typing.innerHTML=fmt(reply);const b=document.createElement('button');b.className='chip';b.textContent='🔊';b.onclick=()=>{const u=new SpeechSynthesisUtterance(reply);u.lang='ar-MA';speechSynthesis.speak(u)};typing.appendChild(document.createElement('br'));typing.appendChild(b);const c=document.createElement('button');c.className='chip';c.textContent='📋';c.onclick=()=>{navigator.clipboard.writeText(reply);c.textContent='✅'};typing.appendChild(c);
 history.push({role:'Assistant',text:reply});
