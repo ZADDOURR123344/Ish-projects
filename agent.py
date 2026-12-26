@@ -35,7 +35,12 @@ Task: {task}"""
         print(f"Step {step}: thinking...")
         try:
             reply = ask_ai(prompt).replace(chr(92) + "033", "ESC")
-            data = json.loads(reply[reply.index("{"):reply.rindex("}")+1])
+            try:
+                data = json.loads(reply[reply.index("{"):reply.rindex("}")+1])
+            except Exception:
+                m = re.search(r'"tool"\s*:\s*"(\w+)"\s*,\s*"arg"\s*:\s*"(.*)"\s*}?\s*$', reply[reply.index('{'):], re.S)
+                arg = m.group(2).replace('\\n', '\n').replace('\\"', '"')
+                data = {'tool': m.group(1), 'arg': arg}
         except Exception as e:
             print("Error:", e); break
         tool, arg = data.get("tool"), data.get("arg", "")
