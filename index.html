@@ -44,10 +44,12 @@ const low=text.toLowerCase();
 if(low.startsWith('image:')||low.includes('generate image')||text.includes('صايب صورة')||text.includes('اصنع صورة')){
 const desc=text.replace(/image:|generate image|صايب صورة ديال|صايب صورة|اصنع صورة/gi,'').trim();
 const d=add('كنصايب الصورة...','ai');
+let promptEn=desc;
+try{const tr=await fetch('https://text.pollinations.ai/'+encodeURIComponent('Translate to a short English image generation prompt, reply with only the prompt: '+desc));promptEn=await tr.text()}catch(e){}
 const img=new Image();
 img.onload=()=>{d.innerHTML='';d.appendChild(img);chat.scrollTop=chat.scrollHeight};
 img.onerror=()=>{d.textContent='ما قدرتش نصايب الصورة، عاود حاول'};
-img.src='https://image.pollinations.ai/prompt/'+encodeURIComponent(desc)+'?width=1024&height=1024&nologo=true';
+img.src='https://image.pollinations.ai/prompt/'+encodeURIComponent(promptEn)+'?width=1024&height=1024&nologo=true';
 history.push({role:'User',text:text});history.push({role:'Assistant',text:'Generated an image of '+desc});
 return;
 }
