@@ -1,78 +1,98 @@
 <!DOCTYPE html>
-<html lang='ar' dir='auto'>
+<html lang="ar">
 <head>
-<meta charset='UTF-8'>
-<meta name='viewport' content='width=device-width, initial-scale=1'>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Zaddour AI</title>
 <style>
-body{margin:0;font-family:system-ui;background:#0f0f14;color:#eee;display:flex;flex-direction:column;height:100dvh}
-header{padding:16px;text-align:center;font-size:22px;font-weight:700;border-bottom:1px solid #262633}
-header span{color:#8b5cf6}
-#chat{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
-.msg{max-width:85%;padding:10px 14px;border-radius:16px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
-.user{align-self:flex-end;background:#8b5cf6;color:#fff}
-.ai{align-self:flex-start;background:#1c1c28}
-.msg img{max-width:100%;border-radius:12px}
-#chips{display:flex;gap:8px;padding:8px 12px;overflow-x:auto}
-.chip{background:#1c1c28;border:1px solid #33334a;color:#ccc;padding:7px 12px;border-radius:20px;white-space:nowrap;cursor:pointer}
-#bar{display:flex;gap:8px;padding:12px;border-top:1px solid #262633}
-#input{flex:1;background:#1c1c28;border:1px solid #33334a;border-radius:14px;color:#eee;padding:12px;font-size:16px}
-#send{background:#8b5cf6;border:0;color:#fff;border-radius:14px;padding:0 20px;font-size:18px;cursor:pointer}
-body.light{background:#f2f2f7;color:#111}body.light .ai{background:#fff;color:#111}body.light #bar{background:#fff}body.light input{background:#eee;color:#111}#chips{flex-wrap:wrap}.msg{direction:rtl;text-align:right;unicode-bidi:plaintext}</style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#0f1115;color:#eee;display:flex;flex-direction:column;height:100dvh}
+header{padding:14px;text-align:center;font-weight:700;font-size:20px;background:#171a21}
+#chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:85%;padding:10px 14px;border-radius:16px;line-height:1.6;white-space:pre-wrap;word-wrap:break-word}
+.user{align-self:flex-end;background:#2563eb}
+.ai{align-self:flex-start;background:#1f2430}
+.msg img{max-width:100%;border-radius:12px;display:block}
+#bar{display:flex;gap:8px;padding:10px;background:#171a21}
+#inp{flex:1;padding:12px;border-radius:12px;border:0;background:#232833;color:#fff;font-size:16px}
+button{padding:12px 18px;border:0;border-radius:12px;background:#2563eb;color:#fff;font-size:16px}
+button:disabled{opacity:.5}
+</style>
 </head>
 <body>
-<header>Zaddour <span>AI</span> <button class='chip' onclick='document.body.classList.toggle("light")'>🌙</button></header>
-<div id='chat'><div class='msg ai'>سلام، أنا Zaddour AI. سولني أي حاجة، ولا قوليا: صايب صورة ديال...</div></div>
-<div id='chips'>
-<button class='chip' onclick='quick(this)'>شنو هي عاصمة المغرب؟</button>
-<button class='chip' onclick='quick(this)'>صايب صورة ديال أكادير في الليل</button>
-<button class='chip' onclick='quick(this)'>عطيني فكرة مشروع</button>
-<button class='chip' onclick='ask(this)'>عطيني نكتة بالدارجة</button><button class='chip' onclick='ask(this)'>ترجم ليا هاد الجملة للإنجليزية: أنا كنحب المغرب</button><button class='chip' onclick='ask(this)'>شنو نقدر نطيب بالبيض ومطيشة؟</button></div>
-<div id='bar'><button id='send' onclick='mic()'>🎤</button><input id='input' placeholder='كتب سؤالك هنا...'><button id='send' onclick='send()'>➤</button></div>
+<header>Zaddour AI</header>
+<div id="chat"></div>
+<div id="bar"><input id="inp" placeholder="..."><button id="btn">Send</button></div>
 <script>
+const chat=document.getElementById('chat'),inp=document.getElementById('inp'),btn=document.getElementById('btn');
 let history=[];
-const chat=document.getElementById('chat');
-const input=document.getElementById('input');
-function fmt(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}
-function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=fmt(text);chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
-function quick(b){input.value=b.textContent;send()}
-input.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
-
-function save(){localStorage.setItem('abdoai',JSON.stringify(history))}
-setInterval(save,2000);
-if(localStorage.getItem('ver')!=='19'){localStorage.removeItem('abdoai');localStorage.setItem('ver','19')}
-try{history=JSON.parse(localStorage.getItem('abdoai'))||[];history.forEach(h=>add(h.text,h.role==='User'?'user':'ai'))}catch(e){}
-function clearChat(){history=[];localStorage.removeItem('abdoai');chat.innerHTML='';add('بدينا محادثة جديدة، سولني أي حاجة','ai')}
-function mic(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){alert('المتصفح ما كيدعمش الصوت');return}const r=new R();r.lang='ar-MA';r.onresult=e=>{input.value=e.results[0][0].transcript;send()};r.start()}
-
-async function send(){
-const text=input.value.trim();if(!text)return;input.value='';
-add(text,'user');
-const low=text.toLowerCase();
-if(low.startsWith('image:')||low.includes('generate image')||text.includes('صايب صورة')||text.includes('اصنع صورة')){
-const desc=text.replace(/image:|generate image|صايب صورة ديال|صايب صورة|اصنع صورة/gi,'').trim();
-const d=add('كنصايب الصورة...','ai');
-let promptEn=desc;
-try{const tr=await fetch('https://text.pollinations.ai/'+encodeURIComponent('Translate to a short English image generation prompt, reply with only the prompt: '+desc));promptEn=await tr.text()}catch(e){}
-const img=new Image();
-img.onload=()=>{d.innerHTML='';d.appendChild(img);chat.scrollTop=chat.scrollHeight};
-img.onerror=()=>{d.textContent='ما قدرتش نصايب الصورة، عاود حاول'};
-img.src='https://image.pollinations.ai/prompt/'+encodeURIComponent(promptEn)+'?width=1024&height=1024&nologo=true&seed='+Date.now();
-history.push({role:'User',text:text});history.push({role:'Assistant',text:'Generated an image of '+desc});
-return;
+try{history=JSON.parse(localStorage.getItem('zai')||'[]')}catch(e){history=[]}
+function add(role,text){
+const d=document.createElement('div');d.className='msg '+(role=='user'?'user':'ai');
+d.dir=/[\u0600-\u06FF]/.test(text)?'rtl':'ltr';d.textContent=text;
+chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;
 }
-const typing=add('...','ai');
-history.push({role:'User',text:text});
-const transcript='You are Zaddour AI, a helpful assistant. Always reply in the same language as the user. If the user writes Moroccan Darija or Arabic, reply in simple clear Arabic with Darija words, Arabic script only. If the user writes French, reply in French. If English, reply in English. Never mix languages in one answer. Short correct sentences. Never invent words. Conversation:\n'+history.filter(h=>h.text).slice(-6).map(h=>h.role+': '+h.text).join('\n')+'\nAssistant:';
+history.forEach(h=>{if(h.text)add(h.role,h.text)});
+function save(){try{localStorage.setItem('zai',JSON.stringify(history.slice(-30)))}catch(e){}}
+const wait=ms=>new Promise(s=>setTimeout(s,ms));
+async function askAI(prompt){
+let lastErr;
+for(let a=0;a<6;a++){
 try{
-const msgs=[{role:'system',content:'You are Zaddour AI, a helpful assistant. Always reply in the same language as the user. If the user writes Moroccan Darija or Arabic, reply in simple clear Arabic with Darija words, Arabic script only. If the user writes French, reply in French. If English, reply in English. Never mix languages. Short correct sentences. Never invent words.'}].concat(history.filter(h=>h.text).slice(-6).map(h=>({role:h.role=='User'?'user':'assistant',content:h.text})));msgs.push({role:'system',content:'IMPORTANT: Reply only in the language of the last user message. If it is Arabic or Moroccan Darija, reply in Darija with Arabic script. Never reply in English to an Arabic question.'});
-let r;for(let a=0;a<3;a++){r=await fetch('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'openai-fast',messages:msgs})});if(r.ok)break;await new Promise(s=>setTimeout(s,2500));}
-const jt=await r.text();if(!r.ok)throw new Error(r.status+' '+jt.slice(0,120));const reply=JSON.parse(jt).choices[0].message.content;
-typing.innerHTML=fmt(reply);const b=document.createElement('button');b.className='chip';b.textContent='🔊';b.onclick=()=>{const u=new SpeechSynthesisUtterance(reply);u.lang='ar-MA';speechSynthesis.speak(u)};typing.appendChild(document.createElement('br'));typing.appendChild(b);const c=document.createElement('button');c.className='chip';c.textContent='📋';c.onclick=()=>{navigator.clipboard.writeText(reply);c.textContent='✅'};typing.appendChild(c);
-history.push({role:'Assistant',text:reply});
-}catch(e){typing.textContent='وقع مشكل في الاتصال، عاود حاول'}
-chat.scrollTop=chat.scrollHeight;
+const c=new AbortController();const t=setTimeout(()=>c.abort(),60000);
+const url='https://text.pollinations.ai/'+encodeURIComponent(prompt)+'?model=openai-fast&referrer=zaddourai&seed='+Math.floor(Math.random()*999999);
+const r=await fetch(url,{signal:c.signal});clearTimeout(t);
+const txt=(await r.text()).trim();
+if(r.ok&&txt&&!/error|not found|rate limit/i.test(txt.slice(0,60)))return txt;
+lastErr=new Error(r.status+' '+txt.slice(0,80));
+}catch(e){lastErr=e}
+await wait(2000*(a+1));
 }
+throw lastErr;
+}
+function isImage(q){
+return /(صورة|تصويرة|رسم|ارسم|image|picture|draw|photo|dessin)/i.test(q);
+}
+async function makeImage(q,box){
+let en=q;
+try{
+en=await askAI('Translate this image request to a short English image prompt. Reply with ONLY the English prompt, nothing else: '+q);
+en=en.replace(/["\n]/g,' ').slice(0,200);
+}catch(e){}
+for(let a=0;a<4;a++){
+const src='https://image.pollinations.ai/prompt/'+encodeURIComponent(en)+'?width=1024&height=1024&nologo=true&model=flux&seed='+Math.floor(Math.random()*999999);
+const ok=await new Promise(res=>{
+const im=new Image();
+im.onload=()=>{box.textContent='';box.appendChild(im);chat.scrollTop=chat.scrollHeight;res(true)};
+im.onerror=()=>res(false);
+im.src=src;
+});
+if(ok)return;
+await wait(3000);
+}
+box.textContent='Image failed, try again later.';
+}
+async function send(){
+const q=inp.value.trim();if(!q)return;
+inp.value='';btn.disabled=true;
+add('user',q);history.push({role:'user',text:q});save();
+const box=add('ai','...⏳');
+try{
+if(isImage(q)){await makeImage(q,box)}
+else{
+const ctx=history.filter(h=>h.text).slice(-5).map(h=>(h.role=='user'?'User: ':'Assistant: ')+h.text).join('\n');
+const prompt='You are Zaddour AI, a helpful assistant. IMPORTANT: reply ONLY in the same language as the last user message. If it is Moroccan Darija or Arabic, reply in simple Darija with Arabic script. If French, reply in French. If English, reply in English. Never mix languages. Give a clear, correct, useful answer.\n\n'+ctx+'\nAssistant:';
+const reply=await askAI(prompt);
+box.dir=/[\u0600-\u06FF]/.test(reply)?'rtl':'ltr';
+box.textContent=reply;
+history.push({role:'ai',text:reply});save();
+}
+}catch(e){
+box.textContent='Server busy, wait a bit and send again.';
+}
+btn.disabled=false;inp.focus();
+}
+btn.onclick=send;
+inp.onkeydown=e=>{if(e.key=='Enter')send()};
 </script>
 </body>
 </html>
