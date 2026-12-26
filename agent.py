@@ -1,46 +1,68 @@
-import urllib.request, urllib.parse, json, os, subprocess
+import urllib.request, json, os, subprocess, getpass
+
+if os.path.exists(".key"):
+    KEY = open(".key").read().strip()
+else:
+    KEY = getpass.getpass("Paste Gemini key: ").strip()
+    open(".key", "w").write(KEY)
+    os.chmod(".key", 0o600)
 
 def ask_ai(prompt):
-    url = "https://text.pollinations.ai/" + urllib.parse.quote(prompt)
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    return urllib.request.urlopen(req, timeout=120).read().decode()
+    data = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode()
+    req = urllib.request.Request(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent",
+        data=data, headers={"Content-Type": "application/json",
+        "x-goog-api-key": KEY})
+    r = json.loads(urllib.request.urlopen(req, timeout=60).read())
+    return r["candidates"][0]["content"]["parts"][0]["text"]
 
-print("\033[35m=== ABDO AGENT ===\033[0m")
+print("\033[35m=== ABDO AGENT v3 ===\033[0m")
 while True:
     task = input("\nTask: ")
     if task == "exit":
         break
-    files = ", ".join(os.listdir("."))
-    prompt = f"""You are an agent. Files here: {files}
+    history = ""
+    for step in range(1, 8):
+        files = ", ".join(f for f in os.listdir(".") if f != ".key")
+        prompt = f"""You are an agent doing a task step by step.
+Files: {files}
+Done so far: {history if history else 'nothing'}
 Reply with ONLY one JSON, no other text:
-{{"tool":"list","arg":""}} to list files
-{{"tool":"read","arg":"filename"}} to read a file
-{{"tool":"write","arg":"filename|content"}} to create a file
-{{"tool":"run","arg":"filename.py"}} to run python
-{{"tool":"answer","arg":"your answer in Moroccan Darija"}}
+{{"tool":"read","arg":"filename"}}
+{{"tool":"write","arg":"filename|content"}}
+{{"tool":"run","arg":"filename.py"}}
+{{"tool":"answer","arg":"final answer in Moroccan Darija"}}
+Use answer only when the task is fully done. Do not read README unless needed.
 Task: {task}"""
-    print("Thinking...")
-    try:
-        reply = ask_ai(prompt)
-        print("Raw:", reply)
-        clean = reply.replace(chr(92) + "033", "ESC")
-        data = json.loads(clean[clean.index("{"):clean.rindex("}")+1])
-    except Exception as e:
-        print("Error or wait 1 minute:", e)
-        continue
-    tool, arg = data.get("tool"), data.get("arg", "")
-    print("Agent wants:", tool, arg)
-    if tool == "answer":
-        print("\033[32mAgent:\033[0m", arg)
-    elif input("Allow? y/n: ") != "y":
-        print("Cancelled")
-    elif tool == "list":
-        print(os.listdir("."))
-    elif tool == "read":
-        print(open(arg).read())
-    elif tool == "write":
-        name, content = arg.split("|", 1)
-        open(name, "w").write(content.replace("ESC", chr(92) + "033"))
-        print("Created", name)
-    elif tool == "run" and arg.endswith(".py"):
-        subprocess.run(["python3", arg])
+        print(f"Step {step}: thinking...")
+        try:
+            reply = ask_ai(prompt)
+            clean = reply.replace(chr(92) + "033", "ESC")
+            data = json.loads(clean[clean.index("{"):clean.rindex("}")+1])
+        except Exception as e:
+            print("Error:", e)
+            break
+        tool, arg = data.get("tool"), data.get("arg", "")
+        print("Agent wants:", tool, arg[:80])
+        if tool == "answer":
+            print("\033[32mAgent:\033[0m", arg)
+            break
+        if tool in ("write", "run") and input("Allow? y/n: ") != "y":
+            history += f"Step {step}: user refused {tool}. "
+            continue
+        try:
+            if tool == "read":
+                result = open(arg).read()[:500]
+            elif tool == "write":
+                name, content = arg.split("|", 1)
+                open(name, "w").write(content.replace("ESC", chr(92) + "033"))
+                result = f"Created {name}"
+            elif tool == "run" and arg.endswith(".py"):
+                r = subprocess.run(["python3", arg], capture_output=True, text=True, timeout=30)
+                result = (r.stdout + r.stderr)[:500]
+                print(result)
+            else:
+                result = "Unknown tool"
+        except Exception as e:
+            result = f"Error: {e}"
+        history += f"Step {step}: {tool} {arg[:50]} -> {result[:200]}. "
