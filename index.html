@@ -25,14 +25,14 @@ button:disabled{opacity:.5}
 <script>
 const chat=document.getElementById('chat'),inp=document.getElementById('inp'),btn=document.getElementById('btn');
 let history=[];
-try{history=JSON.parse(localStorage.getItem('zai')||'[]')}catch(e){history=[]}
+try{history=JSON.parse(localStorage.getItem('zai21')||'[]')}catch(e){history=[]}
 function add(role,text){
 const d=document.createElement('div');d.className='msg '+(role=='user'?'user':'ai');
 d.dir=/[\u0600-\u06FF]/.test(text)?'rtl':'ltr';d.textContent=text;
 chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;
 }
 history.forEach(h=>{if(h.text)add(h.role,h.text)});
-function save(){try{localStorage.setItem('zai',JSON.stringify(history.slice(-30)))}catch(e){}}
+function save(){try{localStorage.setItem('zai21',JSON.stringify(history.slice(-30)))}catch(e){}}
 const wait=ms=>new Promise(s=>setTimeout(s,ms));
 async function askAI(prompt){
 let lastErr;
@@ -80,7 +80,7 @@ try{
 if(isImage(q)){await makeImage(q,box)}
 else{
 const ctx=history.filter(h=>h.text).slice(-5).map(h=>(h.role=='user'?'User: ':'Assistant: ')+h.text).join('\n');
-const prompt='You are Zaddour AI, a helpful assistant. IMPORTANT: reply ONLY in the same language as the last user message. If it is Moroccan Darija or Arabic, reply in simple Darija with Arabic script. If French, reply in French. If English, reply in English. Never mix languages. Give a clear, correct, useful answer.\n\n'+ctx+'\nAssistant:';
+const prompt='You are Zaddour AI, a helpful assistant. IMPORTANT: reply ONLY in the same language as the last user message. If it is Moroccan Darija or Arabic, reply in simple Darija with Arabic script. If French, reply in French. If English, reply in English. Never mix languages. Answer the question directly and correctly. No introduction about yourself. Never mention NVIDIA or who made you.\n\n'+ctx+'\nAssistant:';
 const reply=await askAI(prompt);
 box.dir=/[\u0600-\u06FF]/.test(reply)?'rtl':'ltr';
 box.textContent=reply;
