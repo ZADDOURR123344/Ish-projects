@@ -91,6 +91,20 @@ await wait(3000);
 }
 box.textContent='Image failed, try again later.';
 }
+
+async function webInfo(q){
+for(const lang of ['ar','en']){
+try{
+const u='https://'+lang+'.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=3&srsearch='+encodeURIComponent(q);
+const r=await fetch(u);const d=await r.json();
+const hits=d.query.search;
+if(hits.length){
+return hits.map(h=>h.title+': '+h.snippet.replace(/<[^>]+>/g,'')).join(' | ');
+}
+}catch(e){}
+}
+return '';
+}
 async function send(){
 const q=inp.value.trim();if(!q)return;
 inp.value='';btn.disabled=true;
@@ -101,7 +115,7 @@ if(isImage(q)){await makeImage(q,box)}
 else{
 const ctx=history.filter(h=>h.text).slice(-5).map(h=>(h.role=='user'?'User: ':'Assistant: ')+h.text).join('\n');
 const prompt='You are Zaddour AI, a helpful assistant. IMPORTANT: reply ONLY in the same language as the last user message. If it is Moroccan Darija or Arabic, reply in simple Darija with Arabic script. If French, reply in French. If English, reply in English. Never mix languages. Answer the question directly and correctly. No introduction about yourself. Never mention NVIDIA or who made you.\n\n'+ctx+'\nAssistant:';
-const reply=await askAI(prompt);
+const info=await webInfo(q);const reply=await askAI(prompt.replace('Assistant:','Real info from internet: '+info+'\nUse this info if relevant.\nAssistant:'));
 box.dir=/[\u0600-\u06FF]/.test(reply)?'rtl':'ltr';
 box.textContent=reply;
 history.push({role:'ai',text:reply});save();
