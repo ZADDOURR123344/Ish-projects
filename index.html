@@ -16,9 +16,29 @@ header{padding:14px;text-align:center;font-weight:700;font-size:20px;background:
 #inp{flex:1;padding:12px;border-radius:12px;border:0;background:#232833;color:#fff;font-size:16px}
 button{padding:12px 18px;border:0;border-radius:12px;background:#2563eb;color:#fff;font-size:16px}
 button:disabled{opacity:.5}
+
+#login{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0f1115,#1e3a8a,#0f1115);background-size:300% 300%;animation:bgmove 8s ease infinite;transition:opacity .6s,transform .6s}
+@keyframes bgmove{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+#login.hide{opacity:0;transform:scale(1.15);pointer-events:none}
+.card{background:rgba(23,26,33,.92);padding:28px;border-radius:20px;width:86%;max-width:340px;text-align:center;animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{opacity:0;transform:translateY(40px) scale(.9)}to{opacity:1;transform:none}}
+.logo{font-size:54px;animation:float 2.5s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.card input{width:100%;padding:12px;margin:7px 0;border-radius:12px;border:0;background:#232833;color:#fff;font-size:16px;text-align:center}
+.card button{width:100%;margin-top:10px}
+#lmsg{color:#f87171;min-height:20px;font-size:14px}
 </style>
 </head>
 <body>
+
+<div id="login"><div class="card">
+<div class="logo">🤖</div>
+<h2>Zaddour AI</h2>
+<input id="luser" placeholder="Username">
+<input id="lpass" type="password" placeholder="Password">
+<div id="lmsg"></div>
+<button id="lbtn">Login</button>
+</div></div>
 <header>Zaddour AI</header>
 <div id="chat"></div>
 <div id="bar"><input id="inp" placeholder="..."><button id="btn">Send</button></div>
@@ -91,6 +111,35 @@ box.textContent='Server busy, wait a bit and send again.';
 }
 btn.disabled=false;inp.focus();
 }
+
+const login=document.getElementById('login');
+const luser=document.getElementById('luser');
+const lpass=document.getElementById('lpass');
+const lbtn=document.getElementById('lbtn');
+const lmsg=document.getElementById('lmsg');
+const saved=JSON.parse(localStorage.getItem('zaccount')||'null');
+if(saved){luser.value=saved.u;lbtn.textContent='Login'}
+else{lbtn.textContent='Create account';lmsg.style.color='#9ca3af';lmsg.textContent='First time? Create your account'}
+function enter(){
+login.classList.add('hide');
+setTimeout(()=>login.remove(),650);
+inp.focus();
+}
+lbtn.onclick=()=>{
+const u=luser.value.trim(),p=lpass.value;
+if(!u||!p){lmsg.style.color='#f87171';lmsg.textContent='Fill username and password';return}
+if(!saved){
+localStorage.setItem('zaccount',JSON.stringify({u:u,p:p}));
+enter();
+}else if(u==saved.u&&p==saved.p){enter()}
+else{
+lmsg.style.color='#f87171';lmsg.textContent='Wrong username or password';
+login.querySelector('.card').animate(
+[{transform:'translateX(0)'},{transform:'translateX(-10px)'},{transform:'translateX(10px)'},{transform:'translateX(0)'}],
+{duration:300});
+}
+};
+lpass.onkeydown=e=>{if(e.key=='Enter')lbtn.click()};
 btn.onclick=send;
 inp.onkeydown=e=>{if(e.key=='Enter')send()};
 </script>
