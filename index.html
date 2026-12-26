@@ -64,7 +64,7 @@ const typing=add('...','ai');
 history.push({role:'User',text:text});
 const transcript='You are Zaddour AI. Reply in Moroccan Darija if the user writes Darija or Arabic, otherwise reply in the same language as the user. Conversation:\n'+history.map(h=>h.role+': '+h.text).join('\n')+'\nAssistant:';
 try{
-const r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(transcript));
+const r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(transcript)+'?model=openai');
 const reply=await r.text();
 typing.innerHTML=fmt(reply);const b=document.createElement('button');b.className='chip';b.textContent='🔊';b.onclick=()=>{const u=new SpeechSynthesisUtterance(reply);u.lang='ar-MA';speechSynthesis.speak(u)};typing.appendChild(document.createElement('br'));typing.appendChild(b);const c=document.createElement('button');c.className='chip';c.textContent='📋';c.onclick=()=>{navigator.clipboard.writeText(reply);c.textContent='✅'};typing.appendChild(c);
 history.push({role:'Assistant',text:reply});
